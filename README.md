@@ -1,16 +1,107 @@
 # PayFlow
 
-PayFlow is a Spring Boot project skeleton. Implementation and tests have been cleared so you can build the project from
-the existing structure.
+PayFlow is a backend payment orchestration service built with Spring Boot. It
+selects an eligible provider, ranks providers using client weights and stored
+performance data, creates a hosted checkout with PayPal or Razorpay, and keeps
+the resulting payment status in PostgreSQL.
 
 ## Requirements
 
-- Java 21 or later
-- Maven 3.9 or later
+- Java 25
+- Maven
+- PostgreSQL 14 or later
+- Sandbox credentials for the payment providers you want to exercise
 
-## Project layout
+## Configure and run
 
-- `src/main/java/com/payflow` — application source
-- `src/main/resources` — application configuration
-- `src/test/java/com/payflow` — test source
-- `src/test/resources` — test configuration
+Create a PostgreSQL database named `pay-flow`, then configure the database and
+provider credentials as environment variables. A local `secrets.properties`
+file is also supported; copy `secrets.properties.example` and replace its
+placeholder values. Keep that file out of version control.
+
+```sh
+export DATABASE_PROVIDER=postgres
+export DATABASE_URL=jdbc:postgresql://localhost:5432/pay-flow
+export DB_USERNAME=postgres
+export DB_PASSWORD=your_database_password
+export RAZORPAY_KEY_ID=your_razorpay_key_id
+export RAZORPAY_KEY_SECRET=your_razorpay_key_secret
+export PAYPAL_CLIENT_ID=your_paypal_client_id
+export PAYPAL_CLIENT_SECRET=your_paypal_client_secret
+mvn spring-boot:run
+```
+
+Flyway creates and versions the schema and seeds the initial provider catalog.
+Hibernate validates the migrated schema at startup. Existing non-empty local
+schemas are baselined at version zero so the included migrations can add the
+merchant reference column and indexes.
+
+Open Swagger UI at `http://localhost:8080/swagger-ui.html`.
+
+## Payment flow
+
+1. Call `POST /api/payments` to route automatically, or
+   `POST /api/payments/providers/101` for PayPal or
+   `POST /api/payments/providers/102` for Razorpay.
+2. Open the returned `redirectUrl` in a browser to complete hosted checkout.
+3. The provider redirects to the configured return endpoint. PayFlow verifies
+   the payment with the provider API before changing the stored status.
+4. Poll `GET /api/payments/{paymentId}` for the backend payment status.
+
+Example request:
+
+```json
+{
+  "amount": 25.50,
+  "currency": "INR",
+  "paymentMethod": "UPI",
+  "clientPreference": {
+    "cost": 70,
+    "availability": 10,
+    "latency": 10,
+    "rateOfSuccess": 10
+  }
+}
+```
+
+`clientPreference` is optional; the service uses equal weights when it is
+omitted. When supplied, each weight must be between 0 and 100 and at least one
+must be greater than zero.
+
+Set `RAZORPAY_CALLBACK_URL`, `PAYPAL_RETURN_URL`, and `PAYPAL_CANCEL_URL` to
+URLs reachable by the customer’s browser when running outside a local demo.
+
+## Database plugins
+
+`DatabasePlugin` is the database connection extension point. The current
+`PostgresDatabasePlugin` creates a pooled PostgreSQL `DataSource`; JPA
+repositories and Flyway use that shared connection. Select it with
+`DATABASE_PROVIDER=postgres`.
+
+Supabase exposes PostgreSQL, so it can use this plugin directly by setting
+`DATABASE_URL`, `DB_USERNAME`, and `DB_PASSWORD` to the Supabase connection
+details (including the provider-required SSL mode). If a future database needs
+custom connection setup, add a Spring bean implementing `DatabasePlugin` and
+select its `providerId` with `DATABASE_PROVIDER`; repository and payment-flow
+code do not need to change.
+
+## Source layout
+
+```text
+src/main/java/com/payflow/
+  config/                 OpenAPI configuration
+  controller/             REST endpoints and API error mapping
+  domain/model/           Payment and provider enums
+  dto/                    API response and routing preference models
+  entity/                 JPA entities
+  exception/              Typed application exceptions
+  infrastructure/
+    database/             DataSource plugin contract and PostgreSQL plugin
+    payment/               PayPal and Razorpay integrations
+  repository/             Spring Data JPA repositories
+  request/                Validated API requests
+  routing/                Provider adapter contract and registry
+  service/                Payment, eligibility, and ranking workflows
+src/main/resources/
+  db/migration/            Versioned PostgreSQL migrations
+```

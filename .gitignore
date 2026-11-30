@@ -3,7 +3,6 @@ out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 .kotlin
-/target/
 
 ### Eclipse ###
 .apt_generated
@@ -27,9 +26,12 @@ bin/
 ### VS Code ###
 .vscode/
 
-### IntelliJ IDEA ###
-.idea/
-*.iml
+### Local payment provider credentials
+/secrets.properties
 
-### Mac OS ###
+# Maven build output and logs
+/target/
+*.log
+
+# Mac OS ###
 .DS_Store
