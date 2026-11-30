@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,23 +50,28 @@ public class PaymentsController {
   @Operation(
       summary = "Route and initiate a payment",
       description =
-          "Selects an eligible provider using the configured routing preferences, then initiates"
-              + " payment.")
+          "Requires an Idempotency-Key. Selects an eligible provider using the configured routing"
+              + " preferences, then initiates payment.")
   public ResponseEntity<PaymentResponse> initiateRoutedPayment(
+      @RequestHeader("Idempotency-Key") String idempotencyKey,
       @Valid @RequestBody PaymentRequest request) {
-    PaymentResponse response = paymentFlowService.initiateRoutedPayment(request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    PaymentResponse response = paymentFlowService.initiateRoutedPayment(request, idempotencyKey);
+    return ResponseEntity.status(responseHttpStatus(response)).body(response);
   }
 
   @PostMapping("/providers/{providerId}")
   @Operation(
       summary = "Initiate payment with a specific provider",
       description =
-          "Starts checkout with a provider directly, bypassing automatic provider ranking.")
+          "Requires an Idempotency-Key. Starts checkout with a provider directly, bypassing"
+              + " automatic provider ranking.")
   public ResponseEntity<PaymentResponse> initiateWithProvider(
-      @PathVariable Long providerId, @Valid @RequestBody PaymentRequest request) {
-    PaymentResponse response = paymentFlowService.initiateWithProvider(providerId, request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+      @PathVariable Long providerId,
+      @RequestHeader("Idempotency-Key") String idempotencyKey,
+      @Valid @RequestBody PaymentRequest request) {
+    PaymentResponse response =
+        paymentFlowService.initiateWithProvider(providerId, request, idempotencyKey);
+    return ResponseEntity.status(responseHttpStatus(response)).body(response);
   }
 
   @PostMapping("/providers/{providerId}/verify")
@@ -113,4 +119,8 @@ public class PaymentsController {
   }
 
   public record ProviderSummary(Long id, String name) {}
+
+  private HttpStatus responseHttpStatus(PaymentResponse response) {
+    return "PROCESSING".equals(response.getStatus()) ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
+  }
 }

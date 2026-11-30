@@ -2,8 +2,10 @@ package com.payflow.domain.model;
 
 public enum PaymentStatus {
   CREATED,
+  PROCESSING,
   PENDING,
-  SUCCEEDED,
+  SUCCESS,
   FAILED,
-  CANCELLED
+  CANCELLED,
+  UNKNOWN
 }

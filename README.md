@@ -40,6 +40,12 @@ Open Swagger UI at `http://localhost:8080/swagger-ui.html`.
 
 ## Payment flow
 
+Payment creation requires an `Idempotency-Key` header. Reuse the same key when
+retrying the same request; PayFlow returns the original payment instead of
+creating another provider checkout. Reusing a key with different payment data
+returns `409 Conflict`. If a matching request is still running, the retry
+returns the payment with `PROCESSING` status and HTTP `202`.
+
 1. Call `POST /api/payments` to route automatically, or
    `POST /api/payments/providers/101` for PayPal or
    `POST /api/payments/providers/102` for Razorpay.
@@ -47,6 +53,21 @@ Open Swagger UI at `http://localhost:8080/swagger-ui.html`.
 3. The provider redirects to the configured return endpoint. PayFlow verifies
    the payment with the provider API before changing the stored status.
 4. Poll `GET /api/payments/{paymentId}` for the backend payment status.
+
+Payments move through `CREATED` and `PROCESSING` before reaching `PENDING`.
+Verification moves them to `SUCCESS` or `FAILED`; customer cancellation is
+`CANCELLED`. `UNKNOWN` records an ambiguous provider outcome that requires
+reconciliation. Terminal states cannot be changed by later callbacks.
+
+Automatic routing tries the ranked providers in order when a failure is known
+to be safe to retry. An ambiguous provider result stops failover to avoid
+creating a second checkout. Each provider has a circuit breaker: after three
+provider failures it pauses calls for 30 seconds, then allows one probe call.
+Configure these defaults with
+`PAYFLOW_ROUTING_CIRCUIT_BREAKER_FAILURE_THRESHOLD` and
+`PAYFLOW_ROUTING_CIRCUIT_BREAKER_OPEN_DURATION` through Spring's relaxed
+configuration binding for `payflow.routing.circuit-breaker.failure-threshold`
+and `payflow.routing.circuit-breaker.open-duration`.
 
 Example request:
 

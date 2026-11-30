@@ -14,6 +14,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -23,10 +24,12 @@ import lombok.Setter;
 @Entity
 @Table(
     name = "payments",
-    uniqueConstraints =
-        @UniqueConstraint(
-            name = "uk_payments_provider_reference",
-            columnNames = {"provider_id", "provider_reference"}))
+    uniqueConstraints = {
+      @UniqueConstraint(
+          name = "uk_payments_provider_reference",
+          columnNames = {"provider_id", "provider_reference"}),
+      @UniqueConstraint(name = "uk_payments_idempotency_key", columnNames = "idempotency_key")
+    })
 @Getter
 @Setter
 public class PaymentRecord {
@@ -35,14 +38,26 @@ public class PaymentRecord {
   @GeneratedValue(strategy = GenerationType.UUID)
   private UUID id;
 
-  @Column(name = "provider_id", nullable = false)
+  @Column(name = "provider_id")
   private Long providerId;
 
-  @Column(name = "provider_reference", nullable = false)
+  @Column(name = "provider_reference")
   private String providerReference;
 
   @Column(name = "merchant_reference")
   private String merchantReference;
+
+  @Column(name = "idempotency_key", length = 255)
+  private String idempotencyKey;
+
+  @Column(name = "request_fingerprint", length = 64)
+  private String requestFingerprint;
+
+  @Column(name = "redirect_url", columnDefinition = "TEXT")
+  private String redirectUrl;
+
+  @Column(name = "status_message", length = 500)
+  private String statusMessage;
 
   @Column(name = "provider_payment_id")
   private String providerPaymentId;
@@ -67,6 +82,10 @@ public class PaymentRecord {
 
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private long version;
 
   @PrePersist
   void beforeInsert() {
