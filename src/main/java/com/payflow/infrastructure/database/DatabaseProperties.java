@@ -13,9 +13,9 @@ public class DatabaseProperties {
 
   @NotBlank
   private String url =
-      "jdbc:postgresql://db.rahrvjzdjymugroctglw.supabase.co:5432/postgres?sslmode=require";
+      "jdbc:postgresql://aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require";
 
-  @NotBlank private String username = "postgres";
+  @NotBlank private String username = "postgres.rahrvjzdjymugroctglw";
 
   private String password = "";
 

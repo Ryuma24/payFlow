@@ -24,8 +24,8 @@ file out of version control.
 
 ```sh
 export DATABASE_PROVIDER=postgres
-export DATABASE_URL='jdbc:postgresql://db.rahrvjzdjymugroctglw.supabase.co:5432/postgres?sslmode=require'
-export DB_USERNAME=postgres
+export DATABASE_URL='jdbc:postgresql://aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require'
+export DB_USERNAME=postgres.rahrvjzdjymugroctglw
 export DB_PASSWORD='your_actual_supabase_database_password'
 export RAZORPAY_KEY_ID=your_razorpay_key_id
 export RAZORPAY_KEY_SECRET=your_razorpay_key_secret
@@ -54,9 +54,8 @@ Configure `DB_PASSWORD` and any payment provider credentials in the deployment
 service's environment settings. Override `DATABASE_URL` and `DB_USERNAME` if
 needed. Set `PAYPAL_RETURN_URL`, `PAYPAL_CANCEL_URL`, and
 `RAZORPAY_CALLBACK_URL` to public URLs for the deployed service. The default
-Supabase direct connection requires IPv6 support or an IPv4 add-on; use the
-project's session pooler URL through `DATABASE_URL` if the deployment network
-is IPv4-only.
+Supabase connection uses the session pooler, which supports IPv4 deployment
+networks.
 
 Flyway creates and versions the schema and seeds the initial provider catalog.
 Hibernate validates the migrated schema at startup. Existing non-empty local
