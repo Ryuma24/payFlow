@@ -14,22 +14,49 @@ the resulting payment status in PostgreSQL.
 
 ## Configure and run
 
-Create a PostgreSQL database named `pay-flow`, then configure the database and
-provider credentials as environment variables. A local `secrets.properties`
-file is also supported; copy `secrets.properties.example` and replace its
-placeholder values. Keep that file out of version control.
+The default database connection targets the Supabase PostgreSQL project over
+SSL. Set the real database password in `DB_PASSWORD`; do not put it in source
+control. The JDBC URL, username, and password can each be overridden with
+`DATABASE_URL`, `DB_USERNAME`, and `DB_PASSWORD`. A local `secrets.properties`
+file is also supported for provider credentials; copy
+`secrets.properties.example` and replace its placeholder values. Keep that
+file out of version control.
 
 ```sh
 export DATABASE_PROVIDER=postgres
-export DATABASE_URL=jdbc:postgresql://localhost:5432/pay-flow
+export DATABASE_URL='jdbc:postgresql://db.rahrvjzdjymugroctglw.supabase.co:5432/postgres?sslmode=require'
 export DB_USERNAME=postgres
-export DB_PASSWORD=your_database_password
+export DB_PASSWORD='your_actual_supabase_database_password'
 export RAZORPAY_KEY_ID=your_razorpay_key_id
 export RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 export PAYPAL_CLIENT_ID=your_paypal_client_id
 export PAYPAL_CLIENT_SECRET=your_paypal_client_secret
 mvn spring-boot:run
 ```
+
+## Docker deployment
+
+The root `Dockerfile` builds the application with Maven and Java 25, then runs
+the packaged jar in a smaller Java 25 runtime image as a non-root user. It
+listens on `PORT` when a deployment service provides one, and otherwise on
+port `8080`.
+
+Build and run locally:
+
+```sh
+docker build -t pay-flow .
+docker run --rm -p 8080:8080 \
+  -e DB_PASSWORD \
+  pay-flow
+```
+
+Configure `DB_PASSWORD` and any payment provider credentials in the deployment
+service's environment settings. Override `DATABASE_URL` and `DB_USERNAME` if
+needed. Set `PAYPAL_RETURN_URL`, `PAYPAL_CANCEL_URL`, and
+`RAZORPAY_CALLBACK_URL` to public URLs for the deployed service. The default
+Supabase direct connection requires IPv6 support or an IPv4 add-on; use the
+project's session pooler URL through `DATABASE_URL` if the deployment network
+is IPv4-only.
 
 Flyway creates and versions the schema and seeds the initial provider catalog.
 Hibernate validates the migrated schema at startup. Existing non-empty local

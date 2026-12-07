@@ -1,0 +1,9 @@
+.git
+.idea
+.vscode
+*.iml
+target
+secrets.properties
+.env
+.env.*
+.DS_Store

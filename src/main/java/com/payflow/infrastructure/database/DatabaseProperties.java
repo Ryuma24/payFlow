@@ -11,11 +11,13 @@ public class DatabaseProperties {
 
   @NotBlank private String provider = "postgres";
 
-  @NotBlank private String url = "jdbc:postgresql://localhost:5432/pay-flow";
+  @NotBlank
+  private String url =
+      "jdbc:postgresql://db.rahrvjzdjymugroctglw.supabase.co:5432/postgres?sslmode=require";
 
   @NotBlank private String username = "postgres";
 
-  private String password = "postgres";
+  private String password = "";
 
   @NotBlank private String driverClassName = "org.postgresql.Driver";
 

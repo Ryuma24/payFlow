@@ -28,6 +28,8 @@ bin/
 
 ### Local payment provider credentials
 /secrets.properties
+.env
+.env.*
 
 # Maven build output and logs
 /target/
